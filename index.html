@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Stock Growth Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0e14;--surface:#111720;--surface2:#161d29;--surface3:#1c2535;--border:#1f2d42;--border2:#2a3d57;--text:#e8edf5;--muted:#6b7c96;--muted2:#4a5a72;--green:#00d084;--green-dim:#003d25;--green-mid:#00a366;--red:#ff4d4d;--gold:#f0b429;--blue:#4da6ff;--blue-dim:#0d2847}
+html{font-size:16px}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+.ticker-strip{background:var(--surface);border-bottom:1px solid var(--border);overflow:hidden;height:36px;display:flex;align-items:center}
+.ticker-inner{display:flex;gap:40px;animation:ticker 30s linear infinite;white-space:nowrap;padding:0 20px}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tick{font-family:'IBM Plex Mono',monospace;font-size:12px;display:flex;gap:8px;align-items:center}
+.tick-name{color:var(--muted);font-weight:500}.tick-val{color:var(--text)}.tick-up{color:var(--green)}.tick-down{color:var(--red)}
+header{padding:24px 20px 20px;border-bottom:1px solid var(--border);background:var(--surface)}
+.header-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+header h1{font-family:'IBM Plex Mono',monospace;font-size:clamp(15px,3vw,21px);font-weight:600;color:var(--text);letter-spacing:-0.3px}
+header p{font-size:12px;color:var(--muted);margin-top:2px}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--green);background:var(--green-dim);border:1px solid var(--green-mid);padding:5px 10px;border-radius:20px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.main{max-width:900px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.benchmarks{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.bm-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:all .15s}
+.bm-card:hover,.bm-card.active{border-color:var(--green);background:var(--green-dim)}
+.bm-name{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.bm-desc{font-size:11px;color:var(--muted);margin-bottom:6px}
+.bm-rate{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--green)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:540px){.form-grid{grid-template-columns:1fr;gap:12px}}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.input-wrap{display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;transition:border-color .15s;overflow:hidden}
+.input-wrap:focus-within{border-color:var(--green)}
+.pfx,.sfx{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);padding:0 10px;background:var(--surface3);white-space:nowrap;display:flex;align-items:center}
+.pfx{border-right:1px solid var(--border)}.sfx{border-left:1px solid var(--border)}
+input[type="number"]{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:var(--text);background:transparent;border:none;outline:none;flex:1;padding:11px 12px;width:0;min-width:0}
+select{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:var(--text);background:#161d29;border:none;outline:none;flex:1;padding:11px 32px 11px 12px;width:100%;cursor:pointer;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b7c96' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-color:#161d29}
+select option{background:#161d29;color:#e8edf5}
+select optgroup{background:#111720;color:#6b7c96}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+input[type="range"]{flex:1;-webkit-appearance:none;height:4px;background:var(--border2);border-radius:4px;outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--green);cursor:pointer;border:2px solid var(--bg)}
+input[type="range"]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--green);cursor:pointer;border:2px solid var(--bg)}
+.slider-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--green);min-width:54px;text-align:right}
+.result-hero{background:linear-gradient(135deg,#0d1f14 0%,#0a1929 100%);border:1px solid var(--border);border-radius:12px;padding:22px 20px}
+.result-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.hero-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:4px}
+.hero-val{font-family:'IBM Plex Mono',monospace;font-size:clamp(26px,7vw,40px);font-weight:600;color:var(--green);line-height:1.1}
+.hero-gain{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--green);margin-top:4px}
+.stat-pills{display:flex;gap:8px;flex-wrap:wrap}
+.stat-pill{background:var(--surface3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;min-width:100px}
+.pill-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted2);margin-bottom:4px}
+.pill-val{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:var(--text)}
+.pill-val.green{color:var(--green)}.pill-val.gold{color:var(--gold)}.pill-val.blue{color:var(--blue)}
+.progress-row{margin-top:14px}
+.progress-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;font-family:'IBM Plex Mono',monospace}
+.progress-track{height:8px;background:var(--surface3);border-radius:4px;overflow:hidden;display:flex}
+.progress-invested{height:100%;background:var(--blue);transition:width .6s cubic-bezier(.4,0,.2,1)}
+.progress-interest{height:100%;background:var(--green);transition:width .6s cubic-bezier(.4,0,.2,1)}
+.tabs{display:flex;gap:2px;background:var(--surface2);border-radius:8px;padding:3px;margin-bottom:16px;width:fit-content}
+.tab{font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:500;padding:7px 16px;border-radius:6px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .15s}
+.tab.active{background:var(--surface3);color:var(--text);border:1px solid var(--border2)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.chart-wrap{position:relative;width:100%;height:260px}
+.chart-legend{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+.data-table td{font-family:'IBM Plex Mono',monospace;font-size:13px;padding:9px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.data-table tr:hover td{background:var(--surface2)}.data-table tr:last-child td{border-bottom:none}
+.data-table td.up{color:var(--green)}.data-table td.dim{color:var(--muted)}
+footer{text-align:center;padding:24px 16px;font-size:11px;color:var(--muted2);border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace}
+@media(max-width:480px){
+  .card{padding:14px}.result-hero{padding:16px 14px}.stat-pills{gap:6px}.stat-pill{min-width:85px;padding:8px 10px}.pill-val{font-size:13px}
+  .tabs{width:100%}.tab{flex:1;text-align:center;padding:8px 6px;font-size:12px}
+  .data-table{font-size:11px}.data-table th,.data-table td{padding:7px 6px}
+  .benchmarks{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="ticker-strip"><div class="ticker-inner" id="tickerInner"></div></div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">📈</div>
+      <div>
+        <h1>Stock Growth Calculator</h1>
+        <p>Model your portfolio's compound growth</p>
+      </div>
+    </div>
+    <div class="live-badge"><span class="live-dot"></span>No Ads · Free</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <div class="card">
+    <div class="card-title">Market Benchmarks — tap to apply</div>
+    <div class="benchmarks">
+      <div class="bm-card active" data-rate="10.5" onclick="applyBenchmark(this)">
+        <div class="bm-name">S&amp;P 500</div><div class="bm-desc">US large-cap</div><div class="bm-rate">10.5%</div>
+      </div>
+      <div class="bm-card" data-rate="11.0" onclick="applyBenchmark(this)">
+        <div class="bm-name">NASDAQ</div><div class="bm-desc">Tech index</div><div class="bm-rate">11.0%</div>
+      </div>
+      <div class="bm-card" data-rate="7.0" onclick="applyBenchmark(this)">
+        <div class="bm-name">MSCI World</div><div class="bm-desc">Global ETF</div><div class="bm-rate">7.0%</div>
+      </div>
+      <div class="bm-card" data-rate="8.5" onclick="applyBenchmark(this)">
+        <div class="bm-name">TSX</div><div class="bm-desc">Canada</div><div class="bm-rate">8.5%</div>
+      </div>
+      <div class="bm-card" data-rate="4.5" onclick="applyBenchmark(this)">
+        <div class="bm-name">Bonds</div><div class="bm-desc">US 10yr</div><div class="bm-rate">4.5%</div>
+      </div>
+      <div class="bm-card" data-rate="6.0" onclick="applyBenchmark(this)">
+        <div class="bm-name">REIT</div><div class="bm-desc">Real estate</div><div class="bm-rate">6.0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Portfolio Parameters</div>
+    <div class="form-grid">
+
+      <div class="field">
+        <label>Currency</label>
+        <div class="input-wrap">
+          <select id="currency">
+            <optgroup label="— Americas —">
+              <option value="$" data-sym="$">$ USD — US Dollar</option>
+              <option value="CA$" data-sym="CA$" selected>CA$ CAD — Canadian Dollar</option>
+              <option value="MX$" data-sym="MX$">MX$ MXN — Mexican Peso</option>
+              <option value="R$" data-sym="R$">R$ BRL — Brazilian Real</option>
+              <option value="CLP$" data-sym="CLP$">CLP$ — Chilean Peso</option>
+              <option value="COP$" data-sym="COP$">COP$ — Colombian Peso</option>
+              <option value="S/." data-sym="S/.">S/. PEN — Peruvian Sol</option>
+            </optgroup>
+            <optgroup label="— Europe —">
+              <option value="£" data-sym="£">£ GBP — British Pound</option>
+              <option value="€" data-sym="€">€ EUR — Euro</option>
+              <option value="CHF " data-sym="CHF">CHF — Swiss Franc</option>
+              <option value="kr " data-sym="kr">kr SEK — Swedish Krona</option>
+              <option value="kr " data-sym="kr">kr NOK — Norwegian Krone</option>
+              <option value="kr " data-sym="kr">kr DKK — Danish Krone</option>
+              <option value="zł " data-sym="zł">zł PLN — Polish Zloty</option>
+              <option value="₺" data-sym="₺">₺ TRY — Turkish Lira</option>
+              <option value="₴" data-sym="₴">₴ UAH — Ukrainian Hryvnia</option>
+              <option value="₸" data-sym="₸">₸ KZT — Kazakhstani Tenge</option>
+            </optgroup>
+            <optgroup label="— Asia-Pacific —">
+              <option value="₹" data-sym="₹">₹ INR — Indian Rupee</option>
+              <option value="¥" data-sym="¥">¥ JPY — Japanese Yen</option>
+              <option value="¥" data-sym="¥">¥ CNY — Chinese Yuan</option>
+              <option value="₩" data-sym="₩">₩ KRW — South Korean Won</option>
+              <option value="A$" data-sym="A$">A$ AUD — Australian Dollar</option>
+              <option value="NZ$" data-sym="NZ$">NZ$ NZD — New Zealand Dollar</option>
+              <option value="S$" data-sym="S$">S$ SGD — Singapore Dollar</option>
+              <option value="HK$" data-sym="HK$">HK$ HKD — Hong Kong Dollar</option>
+              <option value="₱" data-sym="₱">₱ PHP — Philippine Peso</option>
+              <option value="Rp " data-sym="Rp">Rp IDR — Indonesian Rupiah</option>
+              <option value="RM " data-sym="RM">RM MYR — Malaysian Ringgit</option>
+              <option value="฿" data-sym="฿">฿ THB — Thai Baht</option>
+              <option value="₫" data-sym="₫">₫ VND — Vietnamese Dong</option>
+              <option value="৳" data-sym="৳">৳ BDT — Bangladeshi Taka</option>
+              <option value="LKR " data-sym="LKR">LKR — Sri Lankan Rupee</option>
+            </optgroup>
+            <optgroup label="— Middle East & Africa —">
+              <option value="﷼" data-sym="﷼">﷼ SAR — Saudi Riyal</option>
+              <option value="د.إ " data-sym="د.إ">د.إ AED — UAE Dirham</option>
+              <option value="₪" data-sym="₪">₪ ILS — Israeli Shekel</option>
+              <option value="﷼" data-sym="﷼">﷼ QAR — Qatari Riyal</option>
+              <option value="KD " data-sym="KD">KD KWD — Kuwaiti Dinar</option>
+              <option value="R " data-sym="R">R ZAR — South African Rand</option>
+              <option value="₦" data-sym="₦">₦ NGN — Nigerian Naira</option>
+              <option value="KSh " data-sym="KSh">KSh KES — Kenyan Shilling</option>
+              <option value="GH₵" data-sym="GH₵">GH₵ GHS — Ghanaian Cedi</option>
+              <option value="EGP " data-sym="EGP">EGP — Egyptian Pound</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Initial Investment</label>
+        <div class="input-wrap">
+          <span class="pfx" id="pfx1">CA$</span>
+          <input type="number" id="principal" value="10000" min="0" step="500">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Contribution Amount</label>
+        <div class="input-wrap">
+          <span class="pfx" id="pfx2">CA$</span>
+          <input type="number" id="contrib" value="500" min="0" step="50">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Contribution Frequency</label>
+        <div class="input-wrap">
+          <select id="contribFreq">
+            <option value="365">Daily</option>
+            <option value="52">Weekly</option>
+            <option value="26">Bi-Weekly</option>
+            <option value="12" selected>Monthly</option>
+            <option value="4">Quarterly</option>
+            <option value="2">Semi-Annually</option>
+            <option value="1">Annually</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Compounding Frequency</label>
+        <div class="input-wrap">
+          <select id="compound">
+            <option value="365">Daily</option>
+            <option value="52">Weekly</option>
+            <option value="12" selected>Monthly</option>
+            <option value="4">Quarterly</option>
+            <option value="2">Semi-Annually</option>
+            <option value="1">Annually</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="grid-column:1/-1">
+        <label>Annual Return Rate</label>
+        <div class="slider-row">
+          <input type="range" id="rateSlider" min="0.5" max="30" step="0.5" value="10.5">
+          <span class="slider-val" id="rateDisplay">10.5%</span>
+        </div>
+        <div class="input-wrap">
+          <input type="number" id="rate" value="10.5" min="0.1" max="100" step="0.5" style="padding-left:12px">
+          <span class="sfx">% / yr</span>
+        </div>
+      </div>
+
+      <div class="field" style="grid-column:1/-1">
+        <label>Investment Horizon</label>
+        <div class="slider-row">
+          <input type="range" id="yearsSlider" min="1" max="50" step="1" value="20">
+          <span class="slider-val" id="yearsDisplay">20 yrs</span>
+        </div>
+        <div class="input-wrap">
+          <input type="number" id="years" value="20" min="1" max="100" step="1" style="padding-left:12px">
+          <span class="sfx">years</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="result-hero">
+    <div class="result-hero-top">
+      <div>
+        <div class="hero-label">Portfolio Value at End</div>
+        <div class="hero-val" id="totalValue">—</div>
+        <div class="hero-gain" id="gainPct">▲ —</div>
+      </div>
+      <div class="stat-pills">
+        <div class="stat-pill"><div class="pill-label">Invested</div><div class="pill-val blue" id="totalInvested">—</div></div>
+        <div class="stat-pill"><div class="pill-label">Gains</div><div class="pill-val green" id="interestEarned">—</div></div>
+        <div class="stat-pill"><div class="pill-label">Eff. CAGR</div><div class="pill-val gold" id="effectiveRate">—</div></div>
+        <div class="stat-pill"><div class="pill-label">Growth</div><div class="pill-val" id="growthMultiple">—</div></div>
+      </div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-labels">
+        <span id="pctInvested">—</span>
+        <span id="pctInterest">—</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-invested" id="barInvested" style="width:50%"></div>
+        <div class="progress-interest" id="barInterest" style="width:50%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('chart')">Growth Chart</button>
+      <button class="tab" onclick="switchTab('table')">Year-by-Year</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-chart">
+      <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+      <div class="chart-legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#4da6ff"></span>Amount Invested</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#00d084"></span>Investment Gains</div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-table">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Yr</th><th>Value</th><th>Invested</th><th>Year Gain</th><th>Total Gain</th><th>ROI</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>No ads · No tracking · No BS · Built for investors</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let chart = null;
+const TICKERS = [
+  ['AAPL','189.30','+1.24%',true],['MSFT','415.60','+0.87%',true],['GOOGL','174.20','-0.33%',false],
+  ['AMZN','185.10','+1.56%',true],['NVDA','875.40','+2.10%',true],['META','489.80','+0.45%',true],
+  ['TSLA','245.60','-1.22%',false],['JPM','195.40','+0.76%',true],['V','275.80','+0.52%',true],
+  ['SPY','497.20','+0.43%',true],['QQQ','430.50','+0.88%',true],['BRK.B','388.90','+0.31%',true]
+];
+(function buildTicker(){
+  const items=[...TICKERS,...TICKERS];
+  document.getElementById('tickerInner').innerHTML=items.map(([n,p,c,up])=>
+    `<span class="tick"><span class="tick-name">${n}</span><span class="tick-val">${p}</span><span class="${up?'tick-up':'tick-down'}">${c}</span></span>`
+  ).join('');
+})();
+
+function getSym(){return document.getElementById('currency').value.trim();}
+function fmt(val,sym){
+  const a=Math.abs(val);
+  if(a>=1e9) return sym+(val/1e9).toFixed(2)+'B';
+  if(a>=1e6) return sym+(val/1e6).toFixed(2)+'M';
+  if(a>=1e3) return sym+(val/1e3).toFixed(1)+'K';
+  return sym+val.toFixed(0);
+}
+
+function calculate(){
+  const P=parseFloat(document.getElementById('principal').value)||0;
+  const contrib=parseFloat(document.getElementById('contrib').value)||0;
+  const contribFreq=parseInt(document.getElementById('contribFreq').value)||12;
+  const r=parseFloat(document.getElementById('rate').value)/100||0;
+  const t=parseInt(document.getElementById('years').value)||1;
+  const n=parseInt(document.getElementById('compound').value)||12;
+  const sym=getSym();
+
+  // Annual contribution — frequency-agnostic
+  const annualContrib = contrib * contribFreq;
+  // Contribution added each compounding period
+  const contribPerPeriod = annualContrib / n;
+
+  let balance=P, totalInvested=P;
+  let labels=[],balances=[],investedArr=[],interestArr=[];
+  for(let y=1;y<=t;y++){
+    for(let p=0;p<n;p++){
+      balance=balance*(1+r/n)+contribPerPeriod;
+      totalInvested+=contribPerPeriod;
+    }
+    labels.push('Y'+y);
+    balances.push(+balance.toFixed(2));
+    investedArr.push(+totalInvested.toFixed(2));
+    interestArr.push(+(balance-totalInvested).toFixed(2));
+  }
+  const finalBal=balance,finalInv=P+annualContrib*t,finalGain=finalBal-finalInv;
+  const pctInv=finalInv/finalBal*100,pctGain=finalGain/finalBal*100;
+  document.getElementById('totalValue').textContent=fmt(finalBal,sym);
+  document.getElementById('totalInvested').textContent=fmt(finalInv,sym);
+  document.getElementById('interestEarned').textContent=fmt(finalGain,sym);
+  document.getElementById('gainPct').textContent='▲ +'+(finalGain/finalInv*100).toFixed(1)+'% total return';
+  const ear=Math.pow(1+r/n,n)-1;
+  document.getElementById('effectiveRate').textContent=(ear*100).toFixed(2)+'%';
+  document.getElementById('growthMultiple').textContent=(finalBal/finalInv).toFixed(2)+'×';
+  document.getElementById('pctInvested').textContent=pctInv.toFixed(1)+'% invested';
+  document.getElementById('pctInterest').textContent=pctGain.toFixed(1)+'% gains';
+  document.getElementById('barInvested').style.width=pctInv+'%';
+  document.getElementById('barInterest').style.width=pctGain+'%';
+  drawChart(labels,investedArr,interestArr,sym);
+  buildTable(t,balances,investedArr,annualContrib,P,sym);
+}
+
+function drawChart(labels,invested,interest,sym){
+  const ctx=document.getElementById('growthChart').getContext('2d');
+  if(chart)chart.destroy();
+  chart=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Invested',data:invested,backgroundColor:'#4da6ff',stack:'s',borderRadius:2},
+      {label:'Gains',data:interest,backgroundColor:'#00d084',stack:'s',borderRadius:2}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'#1c2535',borderColor:'#2a3d57',borderWidth:1,titleColor:'#6b7c96',bodyColor:'#e8edf5',
+          callbacks:{
+            label:c=>c.dataset.label+': '+fmt(c.raw,sym),
+            title:items=>'Year '+items[0].label.replace('Y','')+' · '+fmt(items.reduce((s,i)=>s+i.raw,0),sym)
+          }
+        }
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{font:{family:'IBM Plex Mono',size:10},color:'#4a5a72',maxTicksLimit:20,maxRotation:0}},
+        y:{stacked:true,grid:{color:'#1f2d42'},ticks:{font:{family:'IBM Plex Mono',size:10},color:'#4a5a72',callback:v=>fmt(v,sym)}}
+      }
+    }
+  });
+}
+
+function buildTable(t,balances,invested,annualContrib,P,sym){
+  const tbody=document.getElementById('tableBody');
+  tbody.innerHTML='';
+  for(let y=0;y<t;y++){
+    const prevBal=y===0?P:balances[y-1];
+    const yearGain=balances[y]-prevBal-annualContrib;
+    const totalGain=balances[y]-invested[y];
+    const roi=((balances[y]/invested[y]-1)*100).toFixed(1);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="dim">${y+1}</td><td>${fmt(balances[y],sym)}</td><td class="dim">${fmt(invested[y],sym)}</td><td class="up">+${fmt(Math.max(0,yearGain),sym)}</td><td class="up">+${fmt(Math.max(0,totalGain),sym)}</td><td class="up">+${roi}%</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['chart','table'][i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='chart'&&chart)chart.resize();
+}
+
+function applyBenchmark(el){
+  document.querySelectorAll('.bm-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const rate=el.dataset.rate;
+  document.getElementById('rate').value=rate;
+  document.getElementById('rateSlider').value=rate;
+  document.getElementById('rateDisplay').textContent=rate+'%';
+  calculate();
+}
+
+function updatePfx(){
+  const sym=getSym();
+  document.getElementById('pfx1').textContent=sym;
+  document.getElementById('pfx2').textContent=sym;
+  calculate();
+}
+
+const rI=document.getElementById('rate'),rS=document.getElementById('rateSlider');
+const yI=document.getElementById('years'),yS=document.getElementById('yearsSlider');
+rI.addEventListener('input',()=>{rS.value=rI.value;document.getElementById('rateDisplay').textContent=parseFloat(rI.value).toFixed(1)+'%';document.querySelectorAll('.bm-card').forEach(c=>c.classList.remove('active'));calculate();});
+rS.addEventListener('input',()=>{rI.value=rS.value;document.getElementById('rateDisplay').textContent=parseFloat(rS.value).toFixed(1)+'%';document.querySelectorAll('.bm-card').forEach(c=>c.classList.remove('active'));calculate();});
+yI.addEventListener('input',()=>{yS.value=yI.value;document.getElementById('yearsDisplay').textContent=yI.value+' yrs';calculate();});
+yS.addEventListener('input',()=>{yI.value=yS.value;document.getElementById('yearsDisplay').textContent=yS.value+' yrs';calculate();});
+document.getElementById('currency').addEventListener('change',updatePfx);
+['principal','contrib','contribFreq','compound'].forEach(id=>document.getElementById(id).addEventListener('input',calculate));
+calculate();
+</script>
+</body>
+</html>
